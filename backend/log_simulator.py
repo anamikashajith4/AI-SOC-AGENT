@@ -72,11 +72,11 @@ def generate_traffic_spike_log():
 
 def generate_log_entry():
     roll = random.random()
-    if roll < 0.90:
+    if roll < 0.985:
         return generate_normal_log()
-    elif roll < 0.94:
+    elif roll < 0.99:
         return generate_brute_force_log()
-    elif roll < 0.97:
+    elif roll < 0.995:
         return generate_port_scan_log()
     else:
         return generate_traffic_spike_log()

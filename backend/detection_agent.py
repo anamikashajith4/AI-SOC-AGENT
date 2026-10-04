@@ -35,10 +35,9 @@ def build_feature_vector(log):
 def detect(log):
     """Run the live-compatible Isolation Forest on a single log entry."""
     features = build_feature_vector(log)
-    prediction = model.predict(features)[0]
     score = model.decision_function(features)[0]
 
     return {
-        "ai_flagged": bool(prediction == -1),
+        "ai_flagged": bool(score < -0.15),
         "anomaly_score": round(float(score), 4)
     }

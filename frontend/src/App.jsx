@@ -24,12 +24,11 @@ const hash = async (s) => {
 }
 
 /* ===== turn the Isolation Forest score into severity / confidence =====
-   Measured on your simulator: attacks score below -0.15, normal traffic mostly above 0.05 */
+   Measured on real NSL-KDD test rows: normal traffic mostly scores above 0, attacks often below -0.05 */
 const severityOf = (score) =>
-  score <= -0.22 ? 'critical' : score <= -0.15 ? 'high' : score <= -0.05 ? 'medium' : 'low'
+  score <= -0.15 ? 'critical' : score <= -0.10 ? 'high' : score <= -0.05 ? 'medium' : 'low'
 const confidenceOf = (score) => Math.max(50, Math.min(99, Math.round(50 + Math.abs(score) * 180)))
-const prefixOf = (ip) => ip.split('.').slice(0, 2).join('.') + '.x.x'
-const ACTIONS = { critical: 'Isolated source', high: 'Blocked source IP' }
+const ACTIONS = { critical: 'Recommended: isolate', high: 'Recommended: block' }
 
 /* ===== state for the live feed ===== */
 const initialFeed = {
@@ -52,11 +51,11 @@ function feedReducer(state, action) {
       const msg = `${log.protocol_type}/${log.service} flag=${log.flag} · out ${log.src_bytes}B · in ${log.dst_bytes}B`
         + (log.num_failed_logins > 0 ? ` · ${log.num_failed_logins} failed logins` : '')
       const alert = {
-        id: state.nextId, time: log.timestamp, sev, src: log.src_ip, service: log.service,
+        id: state.nextId, time: log.timestamp, sev, src: log.record_id, service: log.service,
         score: log.anomaly_score, sim: log.attack_type, msg,
       }
       const buckets = [...state.buckets]; buckets[11]++
-      const pre = prefixOf(log.src_ip)
+      const pre = log.service
       const bySrc = { ...state.bySrc, [pre]: (state.bySrc[pre] || 0) + 1 }
       let { incidents, agentLog, lastInc, nextInc } = state
 
@@ -64,14 +63,14 @@ function feedReducer(state, action) {
         stats.actions++
         agentLog = [{
           id: alert.id, time: log.timestamp, sev,
-          txt: `${ACTIONS[sev]} ${log.src_ip} — anomalous ${log.service} traffic`,
+          txt: `${ACTIONS[sev]} — anomalous ${log.service} traffic (record #${log.record_id})`,
           conf: confidenceOf(log.anomaly_score),
         }, ...agentLog].slice(0, 30)
         const t = Date.parse(log.timestamp)
-        if (!lastInc[pre] || t - lastInc[pre] > 15000) {   // one incident per source network per 15s
+        if (!lastInc[pre] || t - lastInc[pre] > 15000) {   // one incident per service per 15s
           incidents = [{
-            id: 'INC-' + nextInc, t: `Suspicious ${log.service} activity from ${pre}`, sev, s: 'Open',
-            pre, src: log.src_ip, service: log.service, proto: log.protocol_type, flag: log.flag,
+            id: 'INC-' + nextInc, t: `Suspicious ${log.service} traffic (${log.protocol_type})`, sev, s: 'Open',
+            pre, src: log.record_id, service: log.service, proto: log.protocol_type, flag: log.flag,
             score: log.anomaly_score, conf: confidenceOf(log.anomaly_score), time: log.timestamp,
             failed: log.num_failed_logins, out: log.src_bytes, inn: log.dst_bytes, serr: log.serror_rate,
             count: 1, res: '', note: '', resolvedAt: null,
@@ -217,7 +216,7 @@ function Overview({ feed, conn }) {
             <text x="212" y="150" textAnchor="middle" fontSize="10" fill="var(--muted)">-1 min</text>
             <text x="376" y="150" textAnchor="middle" fontSize="10" fill="var(--muted)">now</text>
           </svg></div>
-        <div className="card"><b>Top source networks</b>
+        <div className="card"><b>Top services flagged</b>
           <div className="rows" style={{ marginTop: 8 }}>
             {Object.entries(bySrc).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}
             {!Object.keys(bySrc).length && <div className="empty">No flagged traffic yet</div>}
@@ -253,7 +252,7 @@ function Alerts({ feed, dispatch, conn }) {
           <div className="log" key={a.id}>
             <small>{clock(a.time)}</small>
             <span><Pill sev={a.sev} /></span>
-            <span><b className="src">[{a.src}]</b> {a.msg}{' '}
+            <span><b className="src">[#{a.src}]</b> {a.msg}{' '}
               <span className="sim">score {a.score}{a.sim ? ` · sim: ${a.sim}` : ' · sim: normal (false positive)'}</span></span>
           </div>))}
         {!rows.length && <div className="empty">No alerts yet — waiting for the AI agent to flag something…</div>}
@@ -274,7 +273,7 @@ function IncidentModal({ inc, onClose, onResolve }) {
       <div className="card modal" onClick={ev => ev.stopPropagation()}>
         <div className="top" style={{ marginBottom: 8 }}><h2 style={{ fontSize: 18 }}>{inc.id} — {e.kind}</h2><Pill sev={inc.sev} /></div>
         <div className="rows">
-          <div><span>Source</span><b>{inc.src}</b></div>
+          <div><span>Dataset record</span><b>#{inc.src}</b></div>
           <div><span>Service / protocol</span><b>{inc.service} / {inc.proto}</b></div>
           <div><span>First seen</span><b>{clock(inc.time)}</b></div>
           <div><span>Related alerts</span><b>{inc.count}</b></div>

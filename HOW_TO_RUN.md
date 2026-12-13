@@ -15,7 +15,7 @@ Wait for: "Uvicorn running on http://127.0.0.1:8000"
 ## 3. Start Frontend (Terminal 2 - click + for new terminal)
 cd C:\Users\LOQ\OneDrive\Desktop\ai-soc-agent\frontend
 npm run dev
-
++
 Wait for: "Local: http://localhost:5173"
 
 ## 4. Open browser

@@ -1,90 +1,52 @@
+import os
 import random
-import time
 import pandas as pd
 from datetime import datetime
 
-# Load real normal traffic samples (exported from actual NSL-KDD training data)
-normal_pool = pd.read_csv('models/normal_traffic_sample.csv')
+# Every value comes from the real NSL-KDD file. Nothing is invented.
+DATA_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'KDDTest+.txt')
 
-ATTACK_FLAGS = ['S0', 'REJ', 'RSTR']
+# Column positions in the NSL-KDD file that our model uses (plus the label at position 41)
+_df = pd.read_csv(DATA_PATH, header=None, usecols=[1, 2, 3, 4, 5, 10, 24, 41],
+                  names=['protocol_type', 'service', 'flag', 'src_bytes', 'dst_bytes',
+                         'num_failed_logins', 'serror_rate', 'label'])
+_df['record_id'] = _df.index + 1                       # row number in the dataset file
+_df = _df.sample(frac=1, random_state=42).reset_index(drop=True)   # shuffled once
+_normal = _df[_df['label'] == 'normal']
+_attack = _df[_df['label'] != 'normal']
 
-def generate_normal_log():
-    # Pick a random REAL normal row from the training data
-    sample = normal_pool.sample(1).iloc[0]
-    return {
-        "timestamp": datetime.now().isoformat(),
-        "src_ip": f"192.168.1.{random.randint(2, 254)}",
-        "protocol_type": sample['protocol_type'],
-        "service": sample['service'],
-        "flag": sample['flag'],
-        "src_bytes": int(sample['src_bytes']),
-        "dst_bytes": int(sample['dst_bytes']),
-        "num_failed_logins": int(sample['num_failed_logins']),
-        "serror_rate": float(sample['serror_rate']),
-        "is_attack_injected": False,
-        "attack_type": None
-    }
+# None  = replay the dataset exactly as it is (about 57% of this file is attacks)
+# 0.10  = still real rows, but pick an attack row only 10% of the time (calmer dashboard)
+ATTACK_RATE = None
+_pos = 0
 
-def generate_brute_force_log():
-    return {
-        "timestamp": datetime.now().isoformat(),
-        "src_ip": f"45.33.{random.randint(1,255)}.{random.randint(1,255)}",
-        "protocol_type": "tcp",
-        "service": "private",
-        "flag": random.choice(ATTACK_FLAGS),
-        "src_bytes": random.randint(10, 100),
-        "dst_bytes": 0,
-        "num_failed_logins": random.randint(4, 10),
-        "serror_rate": round(random.uniform(0.5, 1.0), 2),
-        "is_attack_injected": True,
-        "attack_type": "brute_force"
-    }
-
-def generate_port_scan_log():
-    return {
-        "timestamp": datetime.now().isoformat(),
-        "src_ip": f"185.220.{random.randint(1,255)}.{random.randint(1,255)}",
-        "protocol_type": "tcp",
-        "service": random.choice(['http', 'private', 'domain_u', 'other']),
-        "flag": "S0",
-        "src_bytes": random.randint(0, 20),
-        "dst_bytes": 0,
-        "num_failed_logins": 0,
-        "serror_rate": round(random.uniform(0.7, 1.0), 2),
-        "is_attack_injected": True,
-        "attack_type": "port_scan"
-    }
-
-def generate_traffic_spike_log():
-    return {
-        "timestamp": datetime.now().isoformat(),
-        "src_ip": f"192.168.1.{random.randint(2, 254)}",
-        "protocol_type": "tcp",
-        "service": "http",
-        "flag": "SF",
-        "src_bytes": random.randint(50000, 200000),
-        "dst_bytes": random.randint(50000, 200000),
-        "num_failed_logins": 0,
-        "serror_rate": round(random.uniform(0, 0.2), 2),
-        "is_attack_injected": True,
-        "attack_type": "traffic_spike"
-    }
 
 def generate_log_entry():
-    roll = random.random()
-    if roll < 0.985:
-        return generate_normal_log()
-    elif roll < 0.99:
-        return generate_brute_force_log()
-    elif roll < 0.995:
-        return generate_port_scan_log()
+    """Return the next real record from the dataset."""
+    global _pos
+    if ATTACK_RATE is None:
+        row = _df.iloc[_pos % len(_df)]
+        _pos += 1
     else:
-        return generate_traffic_spike_log()
+        pool = _attack if random.random() < ATTACK_RATE else _normal
+        row = pool.sample(1).iloc[0]
+    is_attack = row['label'] != 'normal'
+    return {
+        "timestamp": datetime.now().isoformat(),
+        "record_id": int(row['record_id']),
+        "protocol_type": row['protocol_type'],
+        "service": row['service'],
+        "flag": row['flag'],
+        "src_bytes": int(row['src_bytes']),
+        "dst_bytes": int(row['dst_bytes']),
+        "num_failed_logins": int(row['num_failed_logins']),
+        "serror_rate": float(row['serror_rate']),
+        "is_attack_injected": is_attack,
+        "attack_type": row['label'] if is_attack else None,
+    }
+
 
 if __name__ == "__main__":
-    print("Starting log simulator... (Press Ctrl+C to stop)\n")
-    while True:
+    for _ in range(5):
         log = generate_log_entry()
-        tag = f"⚠️  ATTACK ({log['attack_type']})" if log['is_attack_injected'] else "✅ normal"
-        print(f"[{log['timestamp']}] {tag} | src={log['src_ip']} | service={log['service']} | flag={log['flag']}")
-        time.sleep(random.uniform(0.5, 2))
+        print(f"record {log['record_id']} | {log['attack_type'] or 'normal'} | service={log['service']} | flag={log['flag']}")

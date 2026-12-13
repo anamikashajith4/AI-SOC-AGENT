@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from app.core.deps import get_current_user
 
 from app.core.database import get_db
 from app.schemas.auth import LoginRequest, TokenResponse
@@ -17,3 +18,7 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
             detail="Invalid username or password",
         )
     return result
+
+@router.get("/me")
+def me(user: dict = Depends(get_current_user)):
+    return user

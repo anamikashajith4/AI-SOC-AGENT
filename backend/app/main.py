@@ -1,11 +1,22 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.controllers import auth_controller
+from app.controllers import auth_controller, stream_controller
+from app.services.stream_service import run_stream
 
-app = FastAPI(title="ThreatMind API")
 
-# Lets the React dev server (Vite, port 5173) call this API from the browser.
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = asyncio.create_task(run_stream())  # starts when the server starts
+    yield
+    task.cancel()
+
+
+app = FastAPI(title="ThreatMind API", lifespan=lifespan)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -14,6 +25,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_controller.router)
+app.include_router(stream_controller.router)
 
 
 @app.get("/health")

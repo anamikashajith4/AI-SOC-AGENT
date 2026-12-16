@@ -1,5 +1,5 @@
 import random
-
+from app.services.incident_service import assign_to_incident
 from sqlalchemy.orm import Session
 
 from app.models import Detection, Event
@@ -41,5 +41,7 @@ def process_log(db: Session, log: dict) -> tuple[Event, Detection]:
         severity=result["severity"],
     )
     db.add(detection)
+    if detection.is_malicious:
+        assign_to_incident(db, event, detection)
     db.commit()
     return event, detection

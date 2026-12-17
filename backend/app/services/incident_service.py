@@ -45,3 +45,35 @@ def assign_to_incident(db: Session, event: Event, detection: Detection) -> Incid
 
     db.add(IncidentEvent(incident_id=incident.id, event_id=event.id))
     return incident
+
+def list_incidents(db: Session, status: str | None = None,
+                   severity: str | None = None, limit: int = 50) -> list[Incident]:
+    q = select(Incident).order_by(Incident.last_seen.desc()).limit(min(limit, 200))
+    if status:
+        q = q.where(Incident.status == status)
+    if severity:
+        q = q.where(Incident.severity == severity)
+    return list(db.scalars(q))
+
+
+def get_incident_detail(db: Session, incident_id: int):
+    incident = db.get(Incident, incident_id)
+    if incident is None:
+        return None
+    rows = db.execute(
+        select(Event, Detection)
+        .join(IncidentEvent, IncidentEvent.event_id == Event.id)
+        .join(Detection, Detection.event_id == Event.id)
+        .where(IncidentEvent.incident_id == incident_id)
+        .order_by(Event.timestamp)
+    ).all()
+    events = [
+        {
+            "event_id": e.id, "timestamp": e.timestamp, "protocol": e.protocol,
+            "service": e.service, "flag": e.flag, "src_bytes": e.src_bytes,
+            "dst_bytes": e.dst_bytes, "num_failed_logins": e.num_failed_logins,
+            "anomaly_score": d.anomaly_score, "severity": d.severity,
+        }
+        for e, d in rows
+    ]
+    return incident, events

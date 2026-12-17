@@ -1,6 +1,7 @@
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class IncidentOut(BaseModel):
@@ -15,6 +16,10 @@ class IncidentOut(BaseModel):
     worst_score: float
     first_seen: datetime
     last_seen: datetime
+    resolution: str | None = None
+    resolution_note: str | None = None
+    resolved_by: str | None = None
+    resolved_at: datetime | None = None
 
 
 class IncidentEventOut(BaseModel):
@@ -32,3 +37,8 @@ class IncidentEventOut(BaseModel):
 
 class IncidentDetail(IncidentOut):
     events: list[IncidentEventOut]
+
+
+class ResolveRequest(BaseModel):
+    resolution: Literal["threat_handled", "false_positive", "no_action_needed"]
+    note: str | None = Field(default=None, max_length=1000)

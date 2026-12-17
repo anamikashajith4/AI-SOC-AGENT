@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from app.services.audit_service import log_audit
 
 from app.models import Detection, Event, Incident, IncidentEvent
 
@@ -77,3 +78,19 @@ def get_incident_detail(db: Session, incident_id: int):
         for e, d in rows
     ]
     return incident, events
+
+def resolve_incident(db: Session, incident_id: int, username: str,
+                     resolution: str, note: str | None) -> Incident | None:
+    incident = db.get(Incident, incident_id)
+    if incident is None:
+        return None
+    incident.status = "resolved"
+    incident.resolution = resolution
+    incident.resolution_note = note
+    incident.resolved_by = username
+    incident.resolved_at = datetime.now(timezone.utc)
+    log_audit(db, username, "incident_resolved", "incident", incident.id,
+              {"resolution": resolution, "has_note": bool(note)})
+    db.commit()
+    db.refresh(incident)
+    return incident

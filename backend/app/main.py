@@ -4,9 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.controllers import auth_controller, incident_controller, stats_controller, stream_controller
+from app.controllers import auth_controller, event_controller, incident_controller, stats_controller, stream_controller, user_controller
 from app.services.stream_service import run_stream
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -28,6 +27,9 @@ app.include_router(auth_controller.router)
 app.include_router(stream_controller.router)
 app.include_router(incident_controller.router)
 app.include_router(stats_controller.router)
+app.include_router(event_controller.router)
+app.include_router(user_controller.router)
+
 
 @app.get("/health")
 def health():

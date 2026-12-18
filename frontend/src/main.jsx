@@ -8,6 +8,9 @@ import Layout from "./components/Layout.jsx";
 import Placeholder from "./components/Placeholder.jsx";
 import Login from "./pages/Login.jsx";
 import Overview from "./pages/Overview.jsx";
+import LiveAlerts from "./pages/LiveAlerts.jsx";
+import Incidents from "./pages/Incidents.jsx";
+import Admins from "./pages/Admins.jsx";
 
 function Protected({ children }) {
   const { user } = useAuth();
@@ -23,10 +26,10 @@ createRoot(document.getElementById("root")).render(
             <Route path="/login" element={<Login />} />
             <Route element={<Protected><Layout /></Protected>}>
               <Route path="/" element={<Overview />} />
-              <Route path="/alerts" element={<Placeholder title="Live Alerts" note="The live stream of flagged events arrives in the next step." />} />
-              <Route path="/incidents" element={<Placeholder title="Incidents" note="Grouped incidents with review and resolution arrive soon." />} />
+              <Route path="/alerts" element={<LiveAlerts />} />
+              <Route path="/incidents" element={<Incidents />} />
               <Route path="/analyst" element={<Placeholder title="AI Analyst" note="Investigation reports appear here after the Forensics agent is built." />} />
-              <Route path="/admins" element={<Placeholder title="Admins" note="Administrator management arrives soon." />} />
+              <Route path="/admins" element={<Admins />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

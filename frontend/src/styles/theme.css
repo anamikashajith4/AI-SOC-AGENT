@@ -152,3 +152,59 @@ body {
   border-bottom: 1px solid var(--border);
 }
 .content { padding: 28px 32px; }
+
+.btn.active {
+  background: linear-gradient(90deg, var(--glow-1), var(--glow-2));
+  border-color: var(--brand);
+  font-weight: 600;
+}
+
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th {
+  text-align: left;
+  padding: 12px 14px;
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table tbody tr:hover { background: var(--border); }
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 50;
+}
+.drawer {
+  width: min(640px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  padding: 28px;
+  border-radius: 16px 0 0 16px;
+  background: var(--bg);
+}
+.facts { display: grid; gap: 8px; }
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.facts span { color: var(--muted); }
+textarea.input { resize: vertical; font-family: inherit; }
+select.input { background: var(--bg); }
+html { color-scheme: dark; }
+html[data-theme="light"] { color-scheme: light; }
+
+select.input option {
+  background: var(--bg);
+  color: var(--text);
+}

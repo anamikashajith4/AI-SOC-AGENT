@@ -57,14 +57,23 @@ KNOWLEDGE = {
     },
 }
 
-PROBE_FLAGS = {"REJ", "RSTR", "RSTO", "RSTOS0", "SH"}
+PROBE_FLAGS = {"REJ", "RSTR", "RSTO"}
+SCAN_FLAGS = {"SH", "RSTOS0"}  # half-open handshakes typical of scans
 BULK_BYTES = 100_000
+PRIORITY = ["password_guessing", "syn_flood", "icmp_flood", "bulk_transfer", "probe"]  # tie-break
 
 
 def event_signals(e: dict) -> list[str]:
     """Which hypotheses does this single event support?"""
     signals = []
-    if e["serror_rate"] >= 0.8:
+    if e["protocol"] == "icmp":
+        if e["service"] == "eco_i":
+            signals.append("probe")        # ping request: host discovery
+        else:
+            signals.append("icmp_flood")   # echo replies and other ICMP
+    elif e["flag"] in SCAN_FLAGS:
+        signals.append("probe")
+    elif e["serror_rate"] >= 0.8:
         signals.append("syn_flood")
     elif e["flag"] in PROBE_FLAGS:
         signals.append("probe")
@@ -72,8 +81,6 @@ def event_signals(e: dict) -> list[str]:
         signals.append("password_guessing")
     if max(e["src_bytes"], e["dst_bytes"]) >= BULK_BYTES:
         signals.append("bulk_transfer")
-    if e["protocol"] == "icmp":
-        signals.append("icmp_flood")
     return signals
 
 
@@ -94,8 +101,9 @@ def analyze(events: list[dict]) -> dict:
     if not counts:
         key, support = "unclassified", 0.0
     else:
-        key, top = counts.most_common(1)[0]
-        support = round(min(top / n, 1.0), 2)
+         top = max(counts.values())
+         key = next(k for k in PRIORITY if counts[k] == top)   
+         support = round(min(top / n, 1.0), 2)
 
     # Evidence: the strongest supporting events, each citing its event id
     supporting = [e for e in events if key in per_event[e["event_id"]]] or events

@@ -1,5 +1,5 @@
 from pathlib import Path
-
+import shap
 import joblib
 import pandas as pd
 
@@ -54,3 +54,32 @@ def score_log(log: dict) -> dict:
         "model_name": MODEL_NAME,
         "model_version": MODEL_VERSION,
     }
+_explainer = None
+
+
+def _get_explainer():
+    global _explainer
+    if _explainer is None:
+        _explainer = shap.TreeExplainer(_model)  # built once, reused for every event
+    return _explainer
+
+
+def explain_log(log: dict) -> dict:
+    """SHAP values for one log. Negative = pushed toward anomalous, positive = toward normal."""
+    X = _features(log)
+    values = _get_explainer().shap_values(X)[0]
+    raw = {
+        "protocol_type": log["protocol_type"],
+        "service": log["service"],
+        "flag": log["flag"],
+        "src_bytes": log["src_bytes"],
+        "dst_bytes": log["dst_bytes"],
+        "num_failed_logins": log["num_failed_logins"],
+        "serror_rate": log["serror_rate"],
+    }
+    items = [
+        {"feature": col, "shap": round(float(v), 4), "value": raw[col]}
+        for col, v in zip(X.columns, values)
+    ]
+    items.sort(key=lambda i: -abs(i["shap"]))
+    return {"features": items}

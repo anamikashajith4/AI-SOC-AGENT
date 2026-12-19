@@ -3,7 +3,7 @@ from app.services.incident_service import assign_to_incident
 from sqlalchemy.orm import Session
 
 from app.models import Detection, Event
-from app.services.detection_service import score_log
+from app.services.detection_service import explain_log, score_log
 
 # Simulated addresses (reserved documentation ranges, not real machines)
 ATTACKER_IPS = ["203.0.113.14", "203.0.113.57", "198.51.100.23"]
@@ -39,6 +39,7 @@ def process_log(db: Session, log: dict) -> tuple[Event, Detection]:
         anomaly_score=result["anomaly_score"],
         is_malicious=result["is_malicious"],
         severity=result["severity"],
+                shap_values=explain_log(log) if result["is_malicious"] else None,
     )
     db.add(detection)
     if detection.is_malicious:

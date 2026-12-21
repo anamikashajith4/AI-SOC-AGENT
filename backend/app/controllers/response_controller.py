@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_roles
 from app.schemas.response import ActionOut, DecisionNote
-from app.services import response_service
+from app.services import response_service, sandbox_service
 
 router = APIRouter(tags=["response"])
 
@@ -29,6 +29,7 @@ def incident_actions(incident_id: int, db: Session = Depends(get_db),
 @router.get("/actions", response_model=list[ActionOut])
 def actions(status: str | None = None, limit: int = 100, db: Session = Depends(get_db),
             user: dict = Depends(get_current_user)):
+    sandbox_service.expire_old(db)
     return response_service.list_actions(db, status, limit)
 
 
@@ -52,3 +53,30 @@ def approve(action_id: int, body: DecisionNote = DecisionNote(), db: Session = D
 def reject(action_id: int, body: DecisionNote = DecisionNote(), db: Session = Depends(get_db),
            user: dict = Depends(require_roles("analyst", "admin"))):
     return _decide(action_id, "rejected", body, db, user)
+
+
+@router.post("/actions/{action_id}/execute", response_model=ActionOut)
+def execute(action_id: int, db: Session = Depends(get_db),
+            user: dict = Depends(require_roles("analyst", "admin"))):
+    action, state = sandbox_service.execute_action(db, action_id, user["username"])
+    if state == "not_found":
+        raise HTTPException(status_code=404, detail="Action not found")
+    if state == "not_approved":
+        raise HTTPException(status_code=409, detail=f"Action is {action.status}, not approved")
+    return action
+
+
+@router.post("/actions/{action_id}/rollback", response_model=ActionOut)
+def rollback(action_id: int, db: Session = Depends(get_db),
+             user: dict = Depends(require_roles("analyst", "admin"))):
+    action, state = sandbox_service.rollback_action(db, action_id, user["username"])
+    if state == "not_found":
+        raise HTTPException(status_code=404, detail="Action not found")
+    if state == "not_executed":
+        raise HTTPException(status_code=409, detail=f"Action is {action.status}, not executed")
+    return action
+
+
+@router.get("/sandbox/blocked")
+def blocked(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    return sandbox_service.active_blocks(db)

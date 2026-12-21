@@ -1,0 +1,14 @@
+version: 1
+mode: approval_required        # or: monitor_only (nothing but notifications)
+block_duration_minutes: 60
+
+# Never block these. An internal host that looks hostile is isolated instead.
+protected_prefixes:
+  - "192.168."
+  - "10."
+
+severity_rules:
+  critical: { action: block_ip, requires_approval: true }
+  high:     { action: block_ip, requires_approval: true }
+  medium:   { action: notify,   requires_approval: false }
+  low:      { action: log_only, requires_approval: false }

@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_roles
-from app.schemas.response import ActionOut
+from app.schemas.response import ActionOut, DecisionNote
 from app.services import response_service
 
 router = APIRouter(tags=["response"])
@@ -30,3 +30,25 @@ def incident_actions(incident_id: int, db: Session = Depends(get_db),
 def actions(status: str | None = None, limit: int = 100, db: Session = Depends(get_db),
             user: dict = Depends(get_current_user)):
     return response_service.list_actions(db, status, limit)
+
+
+def _decide(action_id: int, decision: str, body: DecisionNote, db: Session, user: dict):
+    note = body.note.strip() if body.note else None
+    action, state = response_service.decide_action(db, action_id, user["username"], decision, note)
+    if state == "not_found":
+        raise HTTPException(status_code=404, detail="Action not found")
+    if state == "not_pending":
+        raise HTTPException(status_code=409, detail=f"Action is already {action.status}")
+    return action
+
+
+@router.post("/actions/{action_id}/approve", response_model=ActionOut)
+def approve(action_id: int, body: DecisionNote = DecisionNote(), db: Session = Depends(get_db),
+            user: dict = Depends(require_roles("analyst", "admin"))):
+    return _decide(action_id, "approved", body, db, user)
+
+
+@router.post("/actions/{action_id}/reject", response_model=ActionOut)
+def reject(action_id: int, body: DecisionNote = DecisionNote(), db: Session = Depends(get_db),
+           user: dict = Depends(require_roles("analyst", "admin"))):
+    return _decide(action_id, "rejected", body, db, user)

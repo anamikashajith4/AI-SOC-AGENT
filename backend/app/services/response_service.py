@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import ForensicReport, Incident, ResponseAction
+from app.models import Approval, ForensicReport, Incident, ResponseAction, User
 from app.services.audit_service import log_audit
 from app.services.policy_service import decide
 
@@ -52,6 +52,33 @@ def propose_action(db: Session, incident_id: int):
     db.commit()
     db.refresh(action)
     return action, "created"
+
+
+def decide_action(db: Session, action_id: int, username: str, decision: str, note: str | None):
+    """Record a human decision. Returns (action, state): done, not_found or not_pending."""
+    action = db.scalar(
+        select(ResponseAction).where(ResponseAction.id == action_id).with_for_update()
+    )
+    if action is None:
+        return None, "not_found"
+    if action.status != "proposed" or not action.requires_approval:
+        return action, "not_pending"
+
+    user = db.scalar(select(User).where(User.username == username))
+    db.add(Approval(action_id=action.id, user_id=user.id, decision=decision, note=note))
+
+    action.status = "approved" if decision == "approved" else "rejected"
+
+    incident = db.get(Incident, action.incident_id)
+    if decision == "rejected" and incident and incident.status == "awaiting_approval":
+        incident.status = "investigating"
+
+    log_audit(db, username, f"action_{decision}", "response_action", action.id,
+              {"incident_id": action.incident_id, "action": action.action_type,
+               "target": action.target, "has_note": bool(note)})
+    db.commit()
+    db.refresh(action)
+    return action, "done"
 
 
 def list_actions(db: Session, status: str | None = None, limit: int = 100):

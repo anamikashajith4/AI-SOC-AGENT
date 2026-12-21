@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ActionOut(BaseModel):
@@ -17,3 +17,7 @@ class ActionOut(BaseModel):
     created_at: datetime
     executed_at: datetime | None
     rolled_back_at: datetime | None
+
+
+class DecisionNote(BaseModel):
+    note: str | None = Field(default=None, max_length=500)

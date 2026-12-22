@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../api.js";
 import SeverityBadge from "../components/SeverityBadge.jsx";
+import ForensicsPanel from "../components/ForensicsPanel.jsx";
 
 const RESOLUTIONS = [
   ["threat_handled", "Threat handled (blocked / contained)"],
@@ -90,7 +91,7 @@ function Review({ id, onClose, onChanged }) {
               <div><span>First seen</span><b className="mono">{new Date(data.first_seen).toLocaleString()}</b></div>
               <div><span>Last seen</span><b className="mono">{new Date(data.last_seen).toLocaleString()}</b></div>
             </div>
-
+            <ForensicsPanel incidentId={id} onChanged={onChanged} />
             <h3 style={{ margin: "24px 0 8px" }}>Resolution</h3>
             {resolved ? (
               <div className="glass" style={{ padding: 16 }}>

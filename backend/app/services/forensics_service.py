@@ -97,3 +97,26 @@ def investigate_incident(db: Session, incident_id: int) -> ForensicReport | None
 
 def get_report(db: Session, incident_id: int) -> ForensicReport | None:
     return db.scalar(select(ForensicReport).where(ForensicReport.incident_id == incident_id))
+
+def list_reports(db: Session, limit: int = 50) -> list[dict]:
+    rows = db.execute(
+        select(ForensicReport, Incident)
+        .join(Incident, Incident.id == ForensicReport.incident_id)
+        .order_by(ForensicReport.created_at.desc())
+        .limit(min(limit, 200))
+    ).all()
+    return [
+        {
+            "id": r.id,
+            "incident_id": r.incident_id,
+            "incident_title": i.title,
+            "src_ip": i.src_ip,
+            "attack_type": r.attack_type,
+            "severity": r.severity,
+            "confidence": r.confidence,
+            "summary": r.summary,
+            "writer": r.writer,
+            "created_at": r.created_at,
+        }
+        for r, i in rows
+    ]

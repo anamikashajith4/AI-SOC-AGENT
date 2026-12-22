@@ -19,3 +19,16 @@ class ReportOut(BaseModel):
     uncertainty_notes: str | None
     writer: str
     created_at: datetime
+
+
+class ReportListOut(BaseModel):
+    id: int
+    incident_id: int
+    incident_title: str
+    src_ip: str
+    attack_type: str
+    severity: str
+    confidence: float
+    summary: str
+    writer: str
+    created_at: datetime

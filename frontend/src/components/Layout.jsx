@@ -6,6 +6,7 @@ const LINKS = [
   { to: "/", label: "Overview", icon: "◧", end: true },
   { to: "/alerts", label: "Live Alerts", icon: "⚡" },
   { to: "/incidents", label: "Incidents", icon: "⬣" },
+  { to: "/response", label: "Response Center", icon: "⛨" },
   { to: "/analyst", label: "AI Analyst", icon: "✦" },
   { to: "/admins", label: "Admins", icon: "☰", adminOnly: true },
 ];

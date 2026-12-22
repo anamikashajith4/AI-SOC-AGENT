@@ -11,6 +11,7 @@ import Overview from "./pages/Overview.jsx";
 import LiveAlerts from "./pages/LiveAlerts.jsx";
 import Incidents from "./pages/Incidents.jsx";
 import Admins from "./pages/Admins.jsx";
+import ResponseCenter from "./pages/ResponseCenter.jsx";
 
 function Protected({ children }) {
   const { user } = useAuth();
@@ -28,6 +29,7 @@ createRoot(document.getElementById("root")).render(
               <Route path="/" element={<Overview />} />
               <Route path="/alerts" element={<LiveAlerts />} />
               <Route path="/incidents" element={<Incidents />} />
+              <Route path="/response" element={<ResponseCenter />} />
               <Route path="/analyst" element={<Placeholder title="AI Analyst" note="Investigation reports appear here after the Forensics agent is built." />} />
               <Route path="/admins" element={<Admins />} />
             </Route>

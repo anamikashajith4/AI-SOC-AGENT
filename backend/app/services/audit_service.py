@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog
@@ -16,3 +17,15 @@ def log_audit(db: Session, actor: str, event_type: str, entity_type: str,
     )
     db.add(entry)
     return entry
+
+
+def list_audit(db: Session, limit: int = 50) -> list[dict]:
+    rows = db.scalars(select(AuditLog).order_by(AuditLog.id.desc()).limit(min(limit, 200)))
+    return [
+        {
+            "id": r.id, "timestamp": r.timestamp, "actor": r.actor,
+            "event_type": r.event_type, "entity_type": r.entity_type,
+            "entity_id": r.entity_id, "details": r.details,
+        }
+        for r in rows
+    ]

@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.controllers import (
+    audit_controller,
     auth_controller,
     event_controller,
     forensics_controller,
@@ -41,6 +42,7 @@ app.include_router(event_controller.router)
 app.include_router(user_controller.router)
 app.include_router(forensics_controller.router)
 app.include_router(response_controller.router)
+app.include_router(audit_controller.router)
 
 
 @app.get("/health")

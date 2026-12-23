@@ -12,9 +12,16 @@ class Settings(BaseSettings):
     POSTGRES_DB: str
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
+
     JWT_SECRET: str
     JWT_EXPIRE_MINUTES: int = 60
     JWT_ALGORITHM: str = "HS256"
+
+    # Optional: AI explanations work only when these are set in .env
+    LLM_API_KEY: str = ""
+    LLM_BASE_URL: str = "https://api.groq.com/openai/v1"
+    LLM_MODEL: str = "openai/gpt-oss-120b"
+    LLM_DAILY_LIMIT: int = 100
 
     model_config = SettingsConfigDict(env_file=ROOT_DIR / ".env", extra="ignore")
 

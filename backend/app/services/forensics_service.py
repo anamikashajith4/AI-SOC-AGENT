@@ -85,6 +85,11 @@ def investigate_incident(db: Session, incident_id: int) -> ForensicReport | None
     report.recommended_actions = a["actions"]
     report.uncertainty_notes = _uncertainty(a, len(shap_lists))
     report.writer = WRITER
+    report.ai_explanation = None
+    report.ai_next_steps = None
+    report.ai_model = None
+    report.ai_generated_at = None
+    report.ai_requested_by = None
 
     if incident.status == "new":
         incident.status = "investigating"

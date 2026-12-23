@@ -19,6 +19,11 @@ class ReportOut(BaseModel):
     uncertainty_notes: str | None
     writer: str
     created_at: datetime
+    ai_explanation: str | None = None
+    ai_next_steps: list | None = None
+    ai_model: str | None = None
+    ai_generated_at: datetime | None = None
+    ai_requested_by: str | None = None
 
 
 class ReportListOut(BaseModel):

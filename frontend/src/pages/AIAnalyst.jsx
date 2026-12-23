@@ -64,7 +64,7 @@ export default function AIAnalyst() {
 
               <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                 <span className="badge" style={{ color: "var(--brand)" }}>
-                  {r.writer === "template" ? "Rule-based report" : `AI report (${r.writer})`}
+                {r.writer === "template" ? "Forensics analysis" : `AI report (${r.writer})`}
                 </span>
                 <div style={{ flex: 1, minWidth: 160 }}>
                   <div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 4 }}>

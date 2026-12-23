@@ -53,7 +53,7 @@ def _uncertainty(a: dict, shap_count: int) -> str:
     if shap_count == 0:
         notes.append("No SHAP explanations were stored for these events.")
     notes.append("The confidence value is the share of events that agree, not a calibrated probability.")
-    notes.append("This is a rule-based assessment built from evidence; an analyst should verify it.")
+    notes.append("Automated assessment built from the evidence; an analyst should verify it.")
     return " ".join(notes)
 
 

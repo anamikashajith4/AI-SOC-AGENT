@@ -88,3 +88,11 @@
   .login-page { grid-template-columns: 1fr; }
   .login-left { display: none; }
 }
+
+.skeleton {
+  border-radius: 16px;
+  background: linear-gradient(90deg, var(--border), transparent, var(--border));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }

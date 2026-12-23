@@ -17,7 +17,7 @@ _attack = _df[_df['label'] != 'normal']
 
 # None  = replay the dataset exactly as it is (about 57% of this file is attacks)
 # 0.10  = still real rows, but pick an attack row only 10% of the time (calmer dashboard)
-ATTACK_RATE = None
+ATTACK_RATE = 0.10
 _pos = 0
 
 

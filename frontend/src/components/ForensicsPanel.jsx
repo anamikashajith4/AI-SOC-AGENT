@@ -169,9 +169,10 @@ export default function ForensicsPanel({ incidentId, onChanged }) {
           </ul>
 
           {report.uncertainty_notes && (
-            <p style={{ margin: "16px 0 0", fontSize: 13, color: "var(--muted)" }}>
-              ▲ {report.uncertainty_notes}
-            </p>
+            <details style={{ marginTop: 16, fontSize: 13, color: "var(--muted)" }}>
+              <summary style={{ cursor: "pointer" }}>Confidence and limitations</summary>
+              <p style={{ margin: "8px 0 0" }}>{report.uncertainty_notes}</p>
+            </details>
           )}
 
           <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid var(--border)" }}>

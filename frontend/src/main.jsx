@@ -15,6 +15,7 @@ import LiveAlerts from "./pages/LiveAlerts.jsx";
 import Incidents from "./pages/Incidents.jsx";
 import ResponseCenter from "./pages/ResponseCenter.jsx";
 import AIAnalyst from "./pages/AIAnalyst.jsx";
+import Evaluation from "./pages/Evaluation.jsx";
 import Admins from "./pages/Admins.jsx";
 
 function Protected({ children }) {
@@ -41,6 +42,7 @@ function Root() {
           <Route path="/incidents" element={<Incidents />} />
           <Route path="/response" element={<ResponseCenter />} />
           <Route path="/analyst" element={<AIAnalyst />} />
+          <Route path="/evaluation" element={<Evaluation />} />
           <Route path="/admins" element={<Admins />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

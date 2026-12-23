@@ -1,0 +1,65 @@
+{
+  "source": "Scripts in backend/tests: evaluate_detectors.py, tune_isolation_forest.py, time_detectors.py, grade_forensics.py. Single run on one Windows laptop.",
+  "setups": {
+    "A": {
+      "title": "Setup A: the split used in report 1",
+      "description": "Held-out normal rows plus all attack rows of KDDTrain+. 72,099 rows, 81% of them attacks. High accuracy is easier here, because most rows are attacks.",
+      "rows": [
+        {"name": "Rule-based baseline (3 fields)", "accuracy": 68.1, "precision": 99.6, "recall": 61.0, "f1": 75.6, "fpr": 1.1},
+        {"name": "Isolation Forest, 40 features", "accuracy": 92.1, "precision": 97.5, "recall": 92.6, "f1": 95.0, "fpr": 10.4},
+        {"name": "Local Outlier Factor, 40 features", "accuracy": 92.8, "precision": 97.5, "recall": 93.5, "f1": 95.5, "fpr": 10.4},
+        {"name": "Isolation Forest, 7 features", "accuracy": 95.2, "precision": 97.8, "recall": 96.3, "f1": 97.1, "fpr": 9.5},
+        {"name": "Isolation Forest, 7 features, live cutoff", "accuracy": 90.1, "precision": 98.6, "recall": 89.0, "f1": 93.6, "fpr": 5.3, "deployed": true},
+        {"name": "Local Outlier Factor, 7 features", "accuracy": 85.5, "precision": 97.3, "recall": 84.5, "f1": 90.5, "fpr": 10.0}
+      ]
+    },
+    "B": {
+      "title": "Setup B: the separate KDDTest+ file",
+      "description": "The stricter test. 22,544 rows, 57% of them attacks, including attack types that never appear in training.",
+      "rows": [
+        {"name": "Rule-based baseline (3 fields)", "accuracy": 54.3, "precision": 98.7, "recall": 20.0, "f1": 33.3, "fpr": 0.3},
+        {"name": "Isolation Forest, 40 features", "accuracy": 81.6, "precision": 93.1, "recall": 73.2, "f1": 81.9, "fpr": 7.2},
+        {"name": "Local Outlier Factor, 40 features", "accuracy": 83.2, "precision": 85.7, "recall": 84.5, "f1": 85.1, "fpr": 18.7},
+        {"name": "Isolation Forest, 7 features", "accuracy": 80.1, "precision": 88.8, "recall": 74.5, "f1": 81.0, "fpr": 12.5},
+        {"name": "Isolation Forest, 7 features, live cutoff", "accuracy": 77.9, "precision": 97.3, "recall": 63.0, "f1": 76.5, "fpr": 2.3, "deployed": true},
+        {"name": "Local Outlier Factor, 7 features", "accuracy": 81.5, "precision": 86.0, "recall": 80.6, "f1": 83.2, "fpr": 17.3}
+      ]
+    }
+  },
+  "tuning": {
+    "title": "Re-tuning Isolation Forest",
+    "description": "One-hot encoding, 300 trees and 2,048 samples per tree, chosen on a KDDTrain+ validation set. KDDTest+ was scored once. The ranking quality (ROC AUC) rose from 0.9392 to 0.9541, but recall at a similar false-alarm level did not change.",
+    "rows": [
+      {"name": "Report 1 model, default cutoff", "accuracy": 81.6, "precision": 93.1, "recall": 73.2, "fpr": 7.2},
+      {"name": "Tuned model, cutoff aimed at 1% false alarms", "accuracy": 78.2, "precision": 98.0, "recall": 63.0, "fpr": 1.7},
+      {"name": "Tuned model, cutoff aimed at 2% false alarms", "accuracy": 79.6, "precision": 94.2, "recall": 68.4, "fpr": 5.5},
+      {"name": "Tuned model, cutoff aimed at 5% false alarms", "accuracy": 81.3, "precision": 93.2, "recall": 72.5, "fpr": 7.0}
+    ]
+  },
+  "speed": {
+    "title": "Scoring speed",
+    "description": "Milliseconds per event. The whole test set at once is where Isolation Forest is clearly faster. One event at a time, both take a few milliseconds.",
+    "rows": [
+      {"name": "Isolation Forest, 7 features", "batch": 0.003, "single": 5.65},
+      {"name": "Isolation Forest, 40 features", "batch": 0.003, "single": 5.42},
+      {"name": "Local Outlier Factor, 7 features", "batch": 0.008, "single": 20.53},
+      {"name": "Local Outlier Factor, 40 features", "batch": 0.053, "single": 3.27}
+    ]
+  },
+  "forensics": {
+    "title": "Forensics agent: attack-type identification",
+    "description": "Graded per event against the simulator's hidden label, on a split by record id. Only attack types that have a matching rule are scored.",
+    "rows": [
+      {"name": "Tuning half (odd record ids)", "all": "214 / 377 (57%)", "excluding_neptune": "125 / 138 (91%)"},
+      {"name": "Held-out half (even record ids)", "all": "212 / 368 (58%)", "excluding_neptune": "129 / 144 (90%)"}
+    ],
+    "note": "SYN floods (neptune) are identified correctly only 37% of the time. One event on its own looks like a port scan; telling them apart needs traffic volume over time, which these features do not carry. Both lead to the same recommended response."
+  },
+  "limitations": [
+    "All results come from NSL-KDD, a dataset from the 1990s, and the system runs on simulated traffic. They do not establish performance on a live network.",
+    "Setup A is dominated by attacks, so its accuracy looks better than the system would do on normal traffic. Setup B is the stricter test.",
+    "An unsupervised detector flags unusual traffic, not necessarily attacks, and misses attacks that resemble normal traffic.",
+    "Forensics rules were designed from a sample that partly overlaps the held-out half, so the held-out figure is an informal estimate.",
+    "Every figure is from a single run. Timings are from one laptop."
+  ]
+}

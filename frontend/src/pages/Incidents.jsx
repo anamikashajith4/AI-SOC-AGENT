@@ -1,7 +1,10 @@
+import { motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../api.js";
-import SeverityBadge from "../components/SeverityBadge.jsx";
 import ForensicsPanel from "../components/ForensicsPanel.jsx";
+import SeverityBadge from "../components/SeverityBadge.jsx";
+
+const EASE = [0.22, 1, 0.36, 1];
 
 const RESOLUTIONS = [
   ["threat_handled", "Threat handled (blocked / contained)"],
@@ -63,9 +66,12 @@ function Review({ id, onClose, onChanged }) {
   const resolved = data?.status === "resolved";
 
   return (
-    <div className="backdrop" onClick={onClose}>
-      <aside className="drawer glass" role="dialog" aria-label="Incident review"
-             onClick={(e) => e.stopPropagation()}>
+    <motion.div className="backdrop" onClick={onClose}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
+      <motion.aside className="drawer glass" role="dialog" aria-label="Incident review"
+        onClick={(e) => e.stopPropagation()}
+        initial={{ x: 90, opacity: 0 }} animate={{ x: 0, opacity: 1 }}
+        transition={{ duration: 0.4, ease: EASE }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start" }}>
           <div>
             <h2 style={{ margin: 0 }}>INC-{id}</h2>
@@ -75,7 +81,11 @@ function Review({ id, onClose, onChanged }) {
         </div>
 
         {error && <div className="badge critical" style={{ marginTop: 16 }} role="alert">⬣ {error}</div>}
-        {!data && !error && <p style={{ color: "var(--muted)" }}>Loading…</p>}
+        {!data && !error && (
+          <div style={{ display: "grid", gap: 10, marginTop: 20 }}>
+            {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 36 }} />)}
+          </div>
+        )}
 
         {data && (
           <>
@@ -91,7 +101,9 @@ function Review({ id, onClose, onChanged }) {
               <div><span>First seen</span><b className="mono">{new Date(data.first_seen).toLocaleString()}</b></div>
               <div><span>Last seen</span><b className="mono">{new Date(data.last_seen).toLocaleString()}</b></div>
             </div>
+
             <ForensicsPanel incidentId={id} onChanged={onChanged} />
+
             <h3 style={{ margin: "24px 0 8px" }}>Resolution</h3>
             {resolved ? (
               <div className="glass" style={{ padding: 16 }}>
@@ -143,14 +155,15 @@ function Review({ id, onClose, onChanged }) {
             </div>
           </>
         )}
-      </aside>
-    </div>
+      </motion.aside>
+    </motion.div>
   );
 }
 
 export default function Incidents() {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState("open");
   const [severity, setSeverity] = useState("all");
   const [selected, setSelected] = useState(null);
@@ -158,7 +171,8 @@ export default function Incidents() {
   const load = useCallback(() => {
     apiFetch("/incidents?limit=100")
       .then((list) => { setRows(list); setError(""); })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(e.message))
+      .finally(() => setLoaded(true));
   }, []);
 
   useEffect(() => {
@@ -197,26 +211,32 @@ export default function Incidents() {
       </div>
 
       <div className="glass" style={{ overflowX: "auto" }}>
-        <table className="table">
-          <thead>
-            <tr><th>ID</th><th>Title</th><th>Severity</th><th>Status</th><th>Alerts</th><th>Worst score</th><th>Last seen</th><th></th></tr>
-          </thead>
-          <tbody>
-            {shown.map((r) => (
-              <tr key={r.id}>
-                <td className="mono">INC-{r.id}</td>
-                <td>{r.title}</td>
-                <td><SeverityBadge level={r.severity} /></td>
-                <td><StatusBadge status={r.status} /></td>
-                <td className="mono">{r.alert_count}</td>
-                <td className="mono">{r.worst_score.toFixed(4)}</td>
-                <td className="mono">{new Date(r.last_seen).toLocaleTimeString()}</td>
-                <td><button className="btn" onClick={() => setSelected(r.id)}>Review</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {shown.length === 0 && (
+        {!loaded ? (
+          <div style={{ display: "grid", gap: 8, padding: 16 }}>
+            {[0, 1, 2, 3, 4].map((i) => <div key={i} className="skeleton" style={{ height: 40 }} />)}
+          </div>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr><th>ID</th><th>Title</th><th>Severity</th><th>Status</th><th>Alerts</th><th>Worst score</th><th>Last seen</th><th></th></tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.id}>
+                  <td className="mono">INC-{r.id}</td>
+                  <td>{r.title}</td>
+                  <td><SeverityBadge level={r.severity} /></td>
+                  <td><StatusBadge status={r.status} /></td>
+                  <td className="mono">{r.alert_count}</td>
+                  <td className="mono">{r.worst_score.toFixed(4)}</td>
+                  <td className="mono">{new Date(r.last_seen).toLocaleTimeString()}</td>
+                  <td><button className="btn" onClick={() => setSelected(r.id)}>Review</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {loaded && shown.length === 0 && (
           <div style={{ padding: 32, color: "var(--muted)" }}>No incidents match these filters.</div>
         )}
       </div>

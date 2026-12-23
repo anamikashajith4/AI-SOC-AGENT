@@ -17,6 +17,8 @@ export default function LiveAlerts() {
   const [status, setStatus] = useState("connecting");
   const [paused, setPaused] = useState(false);
   const [filter, setFilter] = useState("all");
+  const [loaded, setLoaded] = useState(false);
+  const [showLabels, setShowLabels] = useState(false);
   const pausedRef = useRef(false);
 
   useEffect(() => {
@@ -28,7 +30,6 @@ export default function LiveAlerts() {
     let retry;
     let stopped = false;
 
-    // Recent flagged events first, merged with anything the stream already delivered
     apiFetch("/events?limit=50")
       .then((list) =>
         setRows((prev) => {
@@ -36,7 +37,8 @@ export default function LiveAlerts() {
           return [...prev, ...list.filter((r) => !seen.has(r.event_id))].slice(0, MAX_ROWS);
         })
       )
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
 
     function connect() {
       socket = new WebSocket(`${WS_BASE}/ws/events?token=${getToken()}`);
@@ -84,6 +86,10 @@ export default function LiveAlerts() {
           </button>
         ))}
         <span style={{ flex: 1 }} />
+        <button className={`btn ${showLabels ? "active" : ""}`} onClick={() => setShowLabels((s) => !s)}
+                title="Shows the simulator's hidden label next to each alert. For demonstration only.">
+          Demo labels
+        </button>
         <button className="btn" onClick={() => setPaused((p) => !p)}>
           {paused ? "▶ Resume" : "⏸ Pause"}
         </button>
@@ -91,37 +97,43 @@ export default function LiveAlerts() {
       </div>
 
       <div className="glass" style={{ overflowX: "auto" }}>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Severity</th>
-              <th>Source</th>
-              <th>Protocol / Service</th>
-              <th>Flag</th>
-              <th>Bytes in / out</th>
-              <th>Failed logins</th>
-              <th>Score</th>
-              <th>Simulated type</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((r) => (
-              <tr key={r.event_id}>
-                <td className="mono">{new Date(r.timestamp).toLocaleTimeString()}</td>
-                <td><SeverityBadge level={r.severity} /></td>
-                <td className="mono">{r.src_ip}</td>
-                <td className="mono">{r.protocol} / {r.service}</td>
-                <td className="mono">{r.flag}</td>
-                <td className="mono">{r.src_bytes.toLocaleString()} / {r.dst_bytes.toLocaleString()}</td>
-                <td className="mono">{r.num_failed_logins}</td>
-                <td className="mono">{r.anomaly_score.toFixed(4)}</td>
-                <td className="mono" style={{ color: "var(--muted)" }}>{r.sim_label ?? "-"}</td>
+        {!loaded ? (
+          <div style={{ display: "grid", gap: 8, padding: 16 }}>
+            {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="skeleton" style={{ height: 40 }} />)}
+          </div>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Severity</th>
+                <th>Source</th>
+                <th>Protocol / Service</th>
+                <th>Flag</th>
+                <th>Bytes in / out</th>
+                <th>Failed logins</th>
+                <th>Score</th>
+                {showLabels && <th>Simulated type</th>}
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {shown.length === 0 && (
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.event_id}>
+                  <td className="mono">{new Date(r.timestamp).toLocaleTimeString()}</td>
+                  <td><SeverityBadge level={r.severity} /></td>
+                  <td className="mono">{r.src_ip}</td>
+                  <td className="mono">{r.protocol} / {r.service}</td>
+                  <td className="mono">{r.flag}</td>
+                  <td className="mono">{r.src_bytes.toLocaleString()} / {r.dst_bytes.toLocaleString()}</td>
+                  <td className="mono">{r.num_failed_logins}</td>
+                  <td className="mono">{r.anomaly_score.toFixed(4)}</td>
+                  {showLabels && <td className="mono" style={{ color: "var(--muted)" }}>{r.sim_label ?? "-"}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {loaded && shown.length === 0 && (
           <div style={{ padding: 32, color: "var(--muted)" }}>
             No alerts to show yet. New flagged events appear here as they are detected.
           </div>

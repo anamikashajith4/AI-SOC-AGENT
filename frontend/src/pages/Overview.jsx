@@ -88,7 +88,8 @@ export default function Overview() {
   const d = data;
   const maxSev = d ? Math.max(1, ...Object.values(d.severity)) : 1;
   const maxSrc = d ? Math.max(1, ...d.top_sources.map((s) => s.flagged)) : 1;
-
+  const recent = d ? d.timeline.slice(-5, -1) : [];
+  const perMinute = recent.length ? Math.round(recent.reduce((n, b) => n + b.total, 0) / (recent.length * 0.5)) : 0;
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
@@ -112,8 +113,8 @@ export default function Overview() {
       {d && (
         <>
           <div style={{ ...grid(210), marginTop: 20 }}>
-            <Kpi index={0} label="Events analysed" value={d.events_window}
-                 sub={`${d.events_total.toLocaleString()} in total`} />
+            <Kpi index={0} label="Events per minute" value={perMinute}
+                 sub="Live ingest rate" />
             <Kpi index={1} label="Flagged by the detector" value={d.flagged_window}
                  sub={`${(d.flag_rate * 100).toFixed(1)}% of events`} />
             <Kpi index={2} label="Open incidents" value={d.open_incidents} sub="Grouped by source" />

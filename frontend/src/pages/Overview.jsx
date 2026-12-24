@@ -28,15 +28,29 @@ function Card({ index = 0, title, right, children, style }) {
   );
 }
 
-function Kpi({ index, label, value, sub }) {
+function Kpi({ index, label, value, sub, to }) {
+  const navigate = useNavigate();
+  const clickable = Boolean(to);
   return (
-    <Card index={index}>
+    <motion.section
+      className={`glass ${clickable ? "card-link" : ""}`}
+      style={{ padding: 20 }}
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.07, duration: 0.6, ease: EASE }}
+      {...(clickable
+        ? { role: "link", tabIndex: 0, onClick: () => navigate(to),
+            onKeyDown: (e) => e.key === "Enter" && navigate(to) }
+        : {})}
+    >
       <div style={{ color: "var(--muted)", fontSize: 13 }}>{label}</div>
       <div style={{ fontSize: 34, fontWeight: 650, marginTop: 6, letterSpacing: "-0.02em" }}>
         <CountUp value={value} />
       </div>
-      <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 2, minHeight: 18 }}>{sub}</div>
-    </Card>
+      <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 2, minHeight: 18 }}>
+        {sub}{clickable && " · View →"}
+      </div>
+    </motion.section>
   );
 }
 
@@ -142,12 +156,13 @@ export default function Overview() {
       {d && (
         <>
           <div style={{ ...grid(210), marginTop: 20 }}>
-            <Kpi index={0} label="Events per minute" value={perMinute} sub="Live ingest rate" />
-            <Kpi index={1} label="Flagged by the detector" value={d.flagged_window}
-                 sub={`${(d.flag_rate * 100).toFixed(1)}% of events`} />
-            <Kpi index={2} label="Open incidents" value={d.open_incidents} sub="Grouped by source" />
-            <Kpi index={3} label="Awaiting approval" value={d.pending_approvals}
-                 sub={`${d.active_blocks} active sandbox block${d.active_blocks === 1 ? "" : "s"}`} />
+          <Kpi index={0} label="Events per minute" value={perMinute} sub="Live ingest rate" to="/alerts" />
+          <Kpi index={1} label="Flagged by the detector" value={d.flagged_window}
+           sub={`${(d.flag_rate * 100).toFixed(1)}% of events`} to="/alerts" />
+          <Kpi index={2} label="Open incidents" value={d.open_incidents} sub="Grouped by source" to="/incidents" />
+          <Kpi index={3} label="Awaiting approval" value={d.pending_approvals}
+           sub={`${d.active_blocks} active sandbox block${d.active_blocks === 1 ? "" : "s"}`} to="/response" />
+        
           </div>
 
           <div style={{ ...grid(340), marginTop: 16 }}>

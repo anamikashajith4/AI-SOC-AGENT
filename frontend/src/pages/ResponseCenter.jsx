@@ -1,3 +1,4 @@
+import { Check, Play, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../api.js";
 import { useToast } from "../components/Toast.jsx";
@@ -7,6 +8,13 @@ const ACTION_LABEL = {
   isolate_host: "Isolate host",
   notify: "Notify administrator",
   log_only: "Log for monitoring",
+};
+
+const DONE = {
+  approve: "Action approved",
+  reject: "Action rejected",
+  execute: "Executed in the sandbox",
+  rollback: "Action rolled back",
 };
 
 function Section({ title, count, children }) {
@@ -22,6 +30,22 @@ function Section({ title, count, children }) {
 
 function Empty({ text }) {
   return <div className="glass" style={{ padding: 20, color: "var(--muted)" }}>{text}</div>;
+}
+
+function ActionCard({ a, buttons }) {
+  return (
+    <div className="glass" style={{ padding: 16, display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ minWidth: 0 }}>
+        <div>
+          <b>{ACTION_LABEL[a.action_type] ?? a.action_type}</b> on{" "}
+          <span className="mono">{a.target}</span>
+          <span style={{ color: "var(--muted)" }}> · INC-{a.incident_id}</span>
+        </div>
+        <div style={{ color: "var(--muted)", fontSize: 13, marginTop: 4 }}>{a.reason}</div>
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>{buttons}</div>
+    </div>
+  );
 }
 
 export default function ResponseCenter() {
@@ -54,16 +78,8 @@ export default function ResponseCenter() {
     return () => clearInterval(timer);
   }, [load]);
 
-  const DONE = {
-    approve: "Action approved",
-    reject: "Action rejected",
-    execute: "Executed in the sandbox",
-    rollback: "Action rolled back",
-  };
-
   async function act(id, verb) {
     setBusy(`${id}:${verb}`);
-    setError("");
     try {
       await apiFetch(`/actions/${id}/${verb}`, { method: "POST", body: "{}" });
       toast(DONE[verb]);
@@ -78,27 +94,11 @@ export default function ResponseCenter() {
   const pending = actions.filter((a) => a.status === "proposed");
   const approved = actions.filter((a) => a.status === "approved");
 
-  function ActionCard({ a, buttons }) {
-    return (
-      <div className="glass" style={{ padding: 16, display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-        <div style={{ minWidth: 0 }}>
-          <div>
-            <b>{ACTION_LABEL[a.action_type] ?? a.action_type}</b> on{" "}
-            <span className="mono">{a.target}</span>
-            <span style={{ color: "var(--muted)" }}> · INC-{a.incident_id}</span>
-          </div>
-          <div style={{ color: "var(--muted)", fontSize: 13, marginTop: 4 }}>{a.reason}</div>
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>{buttons}</div>
-      </div>
-    );
-  }
-
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
         <h2 style={{ margin: 0 }}>Response Center</h2>
-        <span className="badge" style={{ color: "var(--warn)" }}>▲ Sandbox mode: no real systems are changed</span>
+        <span className="badge" style={{ color: "var(--warn)" }}>Sandbox mode: no real systems are changed</span>
       </div>
       {error && <div className="badge critical" role="alert" style={{ marginTop: 12 }}>⬣ {error}</div>}
 
@@ -111,10 +111,12 @@ export default function ResponseCenter() {
               <ActionCard key={a.id} a={a} buttons={
                 <>
                   <button className="btn primary" disabled={busy !== null} onClick={() => act(a.id, "approve")}>
-                    {busy === `${a.id}:approve` ? "…" : "✓ Approve"}
+                    <Check size={15} style={{ verticalAlign: -3, marginRight: 4 }} />
+                    {busy === `${a.id}:approve` ? "…" : "Approve"}
                   </button>
                   <button className="btn" disabled={busy !== null} onClick={() => act(a.id, "reject")}>
-                    {busy === `${a.id}:reject` ? "…" : "✕ Reject"}
+                    <X size={15} style={{ verticalAlign: -3, marginRight: 4 }} />
+                    {busy === `${a.id}:reject` ? "…" : "Reject"}
                   </button>
                 </>
               } />
@@ -131,7 +133,8 @@ export default function ResponseCenter() {
             {approved.map((a) => (
               <ActionCard key={a.id} a={a} buttons={
                 <button className="btn primary" disabled={busy !== null} onClick={() => act(a.id, "execute")}>
-                  {busy === `${a.id}:execute` ? "…" : "▶ Execute (sandbox)"}
+                  <Play size={15} style={{ verticalAlign: -3, marginRight: 4 }} />
+                  {busy === `${a.id}:execute` ? "…" : "Execute (sandbox)"}
                 </button>
               } />
             ))}
@@ -158,7 +161,8 @@ export default function ResponseCenter() {
                     <td className="mono">{new Date(b.expires_at).toLocaleTimeString()}</td>
                     <td>
                       <button className="btn" disabled={busy !== null} onClick={() => act(b.action_id, "rollback")}>
-                        {busy === `${b.action_id}:rollback` ? "…" : "↩ Roll back"}
+                        <Undo2 size={15} style={{ verticalAlign: -3, marginRight: 4 }} />
+                        {busy === `${b.action_id}:rollback` ? "…" : "Roll back"}
                       </button>
                     </td>
                   </tr>
@@ -173,7 +177,7 @@ export default function ResponseCenter() {
         {audit.length === 0 ? (
           <Empty text="No audit entries yet." />
         ) : (
-          <div className="glass" style={{ overflowX: "auto" }}>
+          <div className="glass table-scroll">
             <table className="table">
               <thead>
                 <tr><th>Time</th><th>Who</th><th>Event</th><th>Item</th><th>Details</th></tr>

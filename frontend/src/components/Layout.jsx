@@ -1,17 +1,29 @@
 import { motion } from "framer-motion";
+import {
+  Activity,
+  LayoutDashboard,
+  LogOut,
+  Moon,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Users,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { API_BASE } from "../api.js";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useTheme } from "../theme/ThemeProvider.jsx";
+import Logo from "./Logo.jsx";
 
 const LINKS = [
-  { to: "/", label: "Overview", icon: "◧", end: true },
-  { to: "/alerts", label: "Live Alerts", icon: "⚡" },
-  { to: "/incidents", label: "Incidents", icon: "⬣" },
-  { to: "/response", label: "Response Center", icon: "⛨" },
-  { to: "/analyst", label: "AI Analyst", icon: "✦" },
-  { to: "/admins", label: "Admins", icon: "☰", adminOnly: true },
+  { to: "/", label: "Overview", Icon: LayoutDashboard, end: true },
+  { to: "/alerts", label: "Live Alerts", Icon: Activity },
+  { to: "/incidents", label: "Incidents", Icon: ShieldAlert },
+  { to: "/response", label: "Response Center", Icon: ShieldCheck },
+  { to: "/analyst", label: "AI Analyst", Icon: Sparkles },
+  { to: "/admins", label: "Admins", Icon: Users, adminOnly: true },
 ];
 
 function useBackendOnline() {
@@ -41,8 +53,13 @@ export default function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand gradient-text">ThreatMind</div>
-        <div className="brand-sub">Autonomous security monitoring</div>
+        <div className="brand-row">
+          <Logo size={32} />
+          <div>
+            <div className="brand gradient-text" style={{ fontSize: 22, lineHeight: 1.1 }}>ThreatMind</div>
+            <div className="brand-sub">Security operations</div>
+          </div>
+        </div>
 
         <nav style={{ marginTop: 28, display: "grid", gap: 4 }}>
           {LINKS.filter((l) => !l.adminOnly || user.role === "admin").map((l) => (
@@ -57,7 +74,7 @@ export default function Layout() {
                     />
                   )}
                   <span className="nav-content">
-                    <span aria-hidden="true">{l.icon}</span>
+                    <l.Icon aria-hidden="true" />
                     {l.label}
                   </span>
                 </>
@@ -70,16 +87,28 @@ export default function Layout() {
       <div style={{ minWidth: 0 }}>
         <header className="topbar">
           <span className={`badge ${online ? "low" : "critical"}`}>
-            {online ? "● Live" : "○ Backend offline"}
+            <span className={`live-dot ${online ? "" : "off"}`} />
+            {online ? "Live" : "Backend offline"}
           </span>
+
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <span style={{ color: "var(--muted)", fontSize: 14 }}>
-              {user.username} · {user.role}
-            </span>
-            <button className="btn" onClick={toggle}>
-              {theme === "dark" ? "☀ Light" : "🌙 Dark"}
+            <button className="btn icon-btn" onClick={toggle}
+                    aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                    title={theme === "dark" ? "Light mode" : "Dark mode"}>
+              {theme === "dark" ? <Sun /> : <Moon />}
             </button>
-            <button className="btn" onClick={logout}>Log out</button>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 10, paddingLeft: 6 }}>
+              <span className="avatar" aria-hidden="true">{user.username[0].toUpperCase()}</span>
+              <div style={{ lineHeight: 1.2 }}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{user.username}</div>
+                <div style={{ fontSize: 12, color: "var(--muted)", textTransform: "capitalize" }}>{user.role}</div>
+              </div>
+            </div>
+
+            <button className="btn icon-btn" onClick={logout} aria-label="Sign out" title="Sign out">
+              <LogOut />
+            </button>
           </div>
         </header>
 

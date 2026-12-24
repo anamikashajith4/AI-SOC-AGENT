@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../api.js";
+import { useToast } from "../components/Toast.jsx";
 
 const ACTION_LABEL = {
   block_ip: "Block source IP",
@@ -24,6 +25,7 @@ function Empty({ text }) {
 }
 
 export default function ResponseCenter() {
+  const toast = useToast();
   const [actions, setActions] = useState([]);
   const [blocked, setBlocked] = useState([]);
   const [audit, setAudit] = useState([]);
@@ -52,14 +54,22 @@ export default function ResponseCenter() {
     return () => clearInterval(timer);
   }, [load]);
 
+  const DONE = {
+    approve: "Action approved",
+    reject: "Action rejected",
+    execute: "Executed in the sandbox",
+    rollback: "Action rolled back",
+  };
+
   async function act(id, verb) {
     setBusy(`${id}:${verb}`);
     setError("");
     try {
       await apiFetch(`/actions/${id}/${verb}`, { method: "POST", body: "{}" });
+      toast(DONE[verb]);
       await load();
     } catch (e) {
-      setError(e.message);
+      toast(e.message, "error");
     } finally {
       setBusy(null);
     }

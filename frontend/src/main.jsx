@@ -7,6 +7,7 @@ import "./styles/theme.css";
 import "./styles/intro.css";
 import { ThemeProvider } from "./theme/ThemeProvider.jsx";
 import { AuthProvider, useAuth } from "./auth/AuthProvider.jsx";
+import { ToastProvider } from "./components/Toast.jsx";
 import Layout from "./components/Layout.jsx";
 import Intro from "./components/Intro.jsx";
 import Login from "./pages/Login.jsx";
@@ -57,9 +58,11 @@ createRoot(document.getElementById("root")).render(
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
         <AuthProvider>
-          <BrowserRouter>
-            <Root />
-          </BrowserRouter>
+          <ToastProvider>
+            <BrowserRouter>
+              <Root />
+            </BrowserRouter>
+          </ToastProvider>
         </AuthProvider>
       </ThemeProvider>
     </MotionConfig>

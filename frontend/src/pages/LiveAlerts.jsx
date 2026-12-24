@@ -96,7 +96,7 @@ export default function LiveAlerts() {
         <button className="btn" onClick={() => setRows([])}>Clear</button>
       </div>
 
-      <div className="glass" style={{ overflowX: "auto" }}>
+      <div className="glass table-scroll">
         {!loaded ? (
           <div style={{ display: "grid", gap: 8, padding: 16 }}>
             {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="skeleton" style={{ height: 40 }} />)}

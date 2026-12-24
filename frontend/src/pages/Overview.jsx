@@ -5,6 +5,7 @@ import { apiFetch } from "../api.js";
 import CountUp from "../components/CountUp.jsx";
 import NetworkGraph from "../components/NetworkGraph.jsx";
 import SeverityBadge from "../components/SeverityBadge.jsx";
+import { timeAgo } from "../utils/time.js";
 
 const EASE = [0.22, 1, 0.36, 1];
 const SEV_ORDER = ["critical", "high", "medium", "low"];
@@ -39,7 +40,8 @@ function Kpi({ index, label, value, sub }) {
   );
 }
 
-function FlaggedChart({ buckets }) {
+function FlaggedChart({ buckets, windowMinutes = 15 }) {
+  const [hover, setHover] = useState(null);
   const W = 640, H = 190, P = 6;
   const max = Math.max(3, ...buckets.map((b) => b.flagged));
   const pts = buckets.map((b, i) => [
@@ -48,23 +50,49 @@ function FlaggedChart({ buckets }) {
   ]);
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
   const area = `${line} L${pts[pts.length - 1][0].toFixed(1)} ${H - P} L${pts[0][0].toFixed(1)} ${H - P} Z`;
+  const secPerBucket = (windowMinutes * 60) / buckets.length;
+
+  function onMove(e) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * W;
+    const i = Math.round(((x - P) / (W - 2 * P)) * (buckets.length - 1));
+    setHover(Math.min(buckets.length - 1, Math.max(0, i)));
+  }
+
+  const ago = hover === null ? 0 : ((buckets.length - 1 - hover) * secPerBucket) / 60;
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}
-         role="img" aria-label="Flagged events over the last 15 minutes">
-      <defs>
-        <linearGradient id="flagArea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" style={{ stopColor: "var(--brand)", stopOpacity: 0.4 }} />
-          <stop offset="100%" style={{ stopColor: "var(--brand)", stopOpacity: 0 }} />
-        </linearGradient>
-      </defs>
-      {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} style={{ stroke: "var(--border)" }} strokeDasharray="4 6" />
-      ))}
-      <path d={area} fill="url(#flagArea)" />
-      <motion.path d={line} fill="none" style={{ stroke: "var(--brand)" }} strokeWidth="2.5"
-        strokeLinejoin="round" strokeLinecap="round"
-        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: EASE }} />
-    </svg>
+    <div style={{ position: "relative" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}
+           role="img" aria-label="Flagged events over the last 15 minutes"
+           onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        <defs>
+          <linearGradient id="flagArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" style={{ stopColor: "var(--brand)", stopOpacity: 0.4 }} />
+            <stop offset="100%" style={{ stopColor: "var(--brand)", stopOpacity: 0 }} />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((f) => (
+          <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} style={{ stroke: "var(--border)" }} strokeDasharray="4 6" />
+        ))}
+        <path d={area} fill="url(#flagArea)" />
+        <motion.path d={line} fill="none" style={{ stroke: "var(--brand)" }} strokeWidth="2.5"
+          strokeLinejoin="round" strokeLinecap="round"
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: EASE }} />
+        {hover !== null && (
+          <>
+            <line x1={pts[hover][0]} x2={pts[hover][0]} y1="0" y2={H} style={{ stroke: "var(--muted)" }} strokeDasharray="3 4" />
+            <circle cx={pts[hover][0]} cy={pts[hover][1]} r="5" style={{ fill: "var(--brand)", stroke: "var(--bg)" }} strokeWidth="2" />
+          </>
+        )}
+      </svg>
+      {hover !== null && (
+        <div className="chart-tip" style={{ left: `${(pts[hover][0] / W) * 100}%` }}>
+          <b>{buckets[hover].flagged}</b> flagged of {buckets[hover].total} events
+          <div style={{ color: "var(--muted)" }}>{ago < 0.3 ? "now" : `${ago.toFixed(1)} min ago`}</div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -90,6 +118,7 @@ export default function Overview() {
   const maxSrc = d ? Math.max(1, ...d.top_sources.map((s) => s.flagged)) : 1;
   const recent = d ? d.timeline.slice(-5, -1) : [];
   const perMinute = recent.length ? Math.round(recent.reduce((n, b) => n + b.total, 0) / (recent.length * 0.5)) : 0;
+
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
@@ -99,10 +128,10 @@ export default function Overview() {
             Last {d?.window_minutes ?? 15} minutes
           </div>
         </div>
-        <span className="badge" style={{ color: "var(--brand)" }}>◉ Simulated NSL-KDD traffic</span>
+        <span className="badge" style={{ color: "var(--brand)" }}>Simulated NSL-KDD traffic</span>
       </div>
 
-      {error && <div className="badge critical" role="alert" style={{ marginTop: 12 }}>⬣ {error}</div>}
+      {error && <div className="badge critical" role="alert" style={{ marginTop: 12 }}>{error}</div>}
 
       {!d && !error && (
         <div style={{ ...grid(210), marginTop: 20 }}>
@@ -113,8 +142,7 @@ export default function Overview() {
       {d && (
         <>
           <div style={{ ...grid(210), marginTop: 20 }}>
-            <Kpi index={0} label="Events per minute" value={perMinute}
-                 sub="Live ingest rate" />
+            <Kpi index={0} label="Events per minute" value={perMinute} sub="Live ingest rate" />
             <Kpi index={1} label="Flagged by the detector" value={d.flagged_window}
                  sub={`${(d.flag_rate * 100).toFixed(1)}% of events`} />
             <Kpi index={2} label="Open incidents" value={d.open_incidents} sub="Grouped by source" />
@@ -128,7 +156,7 @@ export default function Overview() {
                 <Empty text="No traffic in this window. Check that the backend is running." />
               ) : (
                 <>
-                  <FlaggedChart buckets={d.timeline} />
+                  <FlaggedChart buckets={d.timeline} windowMinutes={d.window_minutes} />
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)" }}>
                     <span>{d.window_minutes} min ago</span>
                     <span>now</span>
@@ -205,7 +233,7 @@ export default function Overview() {
                       <td><SeverityBadge level={i.severity} /></td>
                       <td>{i.status.replaceAll("_", " ")}</td>
                       <td className="mono">{i.alert_count}</td>
-                      <td className="mono">{new Date(i.last_seen).toLocaleTimeString()}</td>
+                      <td className="mono" title={new Date(i.last_seen).toLocaleString()}>{timeAgo(i.last_seen)}</td>
                     </tr>
                   ))}
                 </tbody>

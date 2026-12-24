@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../api.js";
 import ForensicsPanel from "../components/ForensicsPanel.jsx";
 import SeverityBadge from "../components/SeverityBadge.jsx";
+import { useToast } from "../components/Toast.jsx";
+import { timeAgo } from "../utils/time.js";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -30,6 +32,7 @@ function StatusBadge({ status }) {
 }
 
 function Review({ id, onClose, onChanged }) {
+  const toast = useToast();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [resolution, setResolution] = useState("threat_handled");
@@ -55,9 +58,11 @@ function Review({ id, onClose, onChanged }) {
         body: JSON.stringify({ resolution, note: note.trim() || null }),
       });
       setData(await apiFetch(`/incidents/${id}`));
+      toast(`INC-${id} resolved`);
       onChanged();
     } catch (e) {
       setError(e.message);
+      toast(e.message, "error");
     } finally {
       setBusy(false);
     }
@@ -166,6 +171,7 @@ export default function Incidents() {
   const [loaded, setLoaded] = useState(false);
   const [view, setView] = useState("open");
   const [severity, setSeverity] = useState("all");
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
 
   const load = useCallback(() => {
@@ -183,10 +189,12 @@ export default function Incidents() {
 
   const close = useCallback(() => setSelected(null), []);
 
+  const q = query.trim().toLowerCase();
   const shown = rows.filter((r) => {
     if (view === "open" && r.status === "resolved") return false;
     if (view === "resolved" && r.status !== "resolved") return false;
     if (severity !== "all" && r.severity !== severity) return false;
+    if (q && !(`inc-${r.id}`.includes(q) || r.src_ip.includes(q) || r.title.toLowerCase().includes(q))) return false;
     return true;
   });
 
@@ -195,11 +203,13 @@ export default function Incidents() {
       <h2 style={{ margin: "0 0 16px" }}>Incidents</h2>
       {error && <div className="badge critical" role="alert">⬣ {error}</div>}
 
-      <div style={{ display: "flex", gap: 8, margin: "16px 0", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 8, margin: "16px 0", flexWrap: "wrap", alignItems: "center" }}>
         {[["open", "Open"], ["resolved", "Resolved"], ["all", "All"]].map(([v, l]) => (
           <button key={v} className={`btn ${view === v ? "active" : ""}`} onClick={() => setView(v)}>{l}</button>
         ))}
         <span style={{ flex: 1 }} />
+        <input className="input" style={{ width: 230 }} placeholder="Search ID, IP or title"
+               value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search incidents" />
         <select className="input" style={{ width: 160 }} value={severity}
                 onChange={(e) => setSeverity(e.target.value)} aria-label="Filter by severity">
           <option value="all">All severities</option>
@@ -210,7 +220,7 @@ export default function Incidents() {
         </select>
       </div>
 
-      <div className="glass" style={{ overflowX: "auto" }}>
+      <div className="glass table-scroll">
         {!loaded ? (
           <div style={{ display: "grid", gap: 8, padding: 16 }}>
             {[0, 1, 2, 3, 4].map((i) => <div key={i} className="skeleton" style={{ height: 40 }} />)}
@@ -229,7 +239,7 @@ export default function Incidents() {
                   <td><StatusBadge status={r.status} /></td>
                   <td className="mono">{r.alert_count}</td>
                   <td className="mono">{r.worst_score.toFixed(4)}</td>
-                  <td className="mono">{new Date(r.last_seen).toLocaleTimeString()}</td>
+                  <td className="mono" title={new Date(r.last_seen).toLocaleString()}>{timeAgo(r.last_seen)}</td>
                   <td><button className="btn" onClick={() => setSelected(r.id)}>Review</button></td>
                 </tr>
               ))}

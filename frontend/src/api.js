@@ -17,8 +17,8 @@ export async function apiFetch(path, options = {}) {
   });
 
   if (res.status === 401 && token) {
-    sessionStorage.clear();
-    window.location.href = "/login";
+    window.dispatchEvent(new Event("auth:expired"));
+    throw new Error("Your session has expired. Please sign in again.");
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

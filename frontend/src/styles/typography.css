@@ -1,0 +1,32 @@
+:root {
+  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", Consolas, monospace;
+}
+
+body { font-family: var(--font-body); }
+
+h1, h2, h3, h4, .brand, .intro-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88em;
+}
+
+.glass { font-variant-numeric: tabular-nums; }
+
+.table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
+}
+.table td { font-size: 13.5px; }
+
+.badge { letter-spacing: 0.01em; }
+.btn { font-weight: 500; }

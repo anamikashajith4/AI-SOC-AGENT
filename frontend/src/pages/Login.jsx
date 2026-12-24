@@ -21,6 +21,7 @@ export default function Login() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice] = useState(() => sessionStorage.getItem("session_notice") || "");
 
   if (user) return <Navigate to="/" replace />;
 
@@ -94,7 +95,9 @@ export default function Login() {
               {show ? "Hide" : "Show"}
             </button>
           </div>
-
+          {notice && !error && (
+            <div className="badge medium" style={{ marginTop: 16 }} role="status">{notice}</div>
+          )}
           {error && (
             <div className="badge critical" style={{ marginTop: 16 }} role="alert">⬣ {error}</div>
           )}

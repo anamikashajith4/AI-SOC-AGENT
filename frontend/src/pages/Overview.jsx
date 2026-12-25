@@ -48,7 +48,7 @@ function Kpi({ index, label, value, sub, to }) {
         <CountUp value={value} />
       </div>
       <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 2, minHeight: 18 }}>
-        {sub}{clickable && " · View →"}
+        {sub}
       </div>
     </motion.section>
   );
@@ -138,9 +138,6 @@ export default function Overview() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: 26 }}>Overview</h2>
-          <div style={{ color: "var(--muted)", fontSize: 13, marginTop: 2 }}>
-            Last {d?.window_minutes ?? 15} minutes
-          </div>
         </div>
         <span className="badge" style={{ color: "var(--brand)" }}>Simulated NSL-KDD traffic</span>
       </div>

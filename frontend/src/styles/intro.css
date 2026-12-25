@@ -218,3 +218,16 @@ h1, h2, h3, h4, .brand, .intro-name {
 
 .badge { letter-spacing: 0.01em; }
 .btn { font-weight: 500; }
+
+.modal-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 20px;
+}
+.modal { width: min(420px, 100%); padding: 24px; background: var(--bg); }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+.btn.danger:hover { box-shadow: 0 0 18px rgba(239, 68, 68, 0.35); }

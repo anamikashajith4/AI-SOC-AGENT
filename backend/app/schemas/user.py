@@ -10,6 +10,15 @@ class UserCreate(BaseModel):
     role: Literal["analyst", "admin"]
 
 
+class UserUpdate(BaseModel):
+    role: Literal["analyst", "admin"] | None = None
+    is_active: bool | None = None
+
+
+class PasswordReset(BaseModel):
+    password: str = Field(min_length=8, max_length=128)
+
+
 class UserOut(BaseModel):
     id: int
     username: str

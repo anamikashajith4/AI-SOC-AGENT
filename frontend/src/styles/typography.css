@@ -1,15 +1,19 @@
 :root {
-  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", system-ui, sans-serif;
-  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Sora Variable", system-ui, sans-serif;
+  --font-body: "Manrope Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", Consolas, monospace;
 }
 
-body { font-family: var(--font-body); }
+body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  letter-spacing: 0;
+}
 
 h1, h2, h3, h4, .brand, .intro-name {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-weight: 650;
+  letter-spacing: -0.03em;
 }
 
 .mono {
@@ -23,10 +27,10 @@ h1, h2, h3, h4, .brand, .intro-name {
 .table th {
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
-  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-weight: 700;
 }
 .table td { font-size: 13.5px; }
 
+.btn { font-weight: 600; }
 .badge { letter-spacing: 0.01em; }
-.btn { font-weight: 500; }

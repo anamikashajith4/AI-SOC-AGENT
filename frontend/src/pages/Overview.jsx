@@ -239,7 +239,7 @@ export default function Overview() {
                 </thead>
                 <tbody>
                   {d.recent_incidents.map((i) => (
-                    <tr key={i.id} style={{ cursor: "pointer" }} onClick={() => navigate("/incidents")}>
+                    <tr key={i.id} style={{ cursor: "pointer" }} onClick={() => navigate(`/incidents?open=${i.id}`)}>
                       <td className="mono">INC-{i.id}</td>
                       <td className="mono">{i.src_ip}</td>
                       <td><SeverityBadge level={i.severity} /></td>

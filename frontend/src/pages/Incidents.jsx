@@ -1,8 +1,10 @@
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { apiFetch } from "../api.js";
 import ForensicsPanel from "../components/ForensicsPanel.jsx";
 import SeverityBadge from "../components/SeverityBadge.jsx";
+import EmptyState from "../components/EmptyState.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { timeAgo } from "../utils/time.js";
 
@@ -174,6 +176,16 @@ export default function Incidents() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
 
+  const [params, setParams] = useSearchParams();
+
+  useEffect(() => {
+    const open = Number(params.get("open"));
+    if (open) {
+      setSelected(open);
+      setParams({}, { replace: true });
+    }
+  }, [params, setParams]);
+
   const load = useCallback(() => {
     apiFetch("/incidents?limit=100")
       .then((list) => { setRows(list); setError(""); })
@@ -247,7 +259,7 @@ export default function Incidents() {
           </table>
         )}
         {loaded && shown.length === 0 && (
-          <div style={{ padding: 32, color: "var(--muted)" }}>No incidents match these filters.</div>
+          <EmptyState title="No incidents match" text="Try another filter, or wait for new alerts to arrive." />
         )}
       </div>
 

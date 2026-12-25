@@ -231,3 +231,30 @@ h1, h2, h3, h4, .brand, .intro-name {
 .modal { width: min(420px, 100%); padding: 24px; background: var(--bg); }
 .btn.danger { border-color: var(--danger); color: var(--danger); }
 .btn.danger:hover { box-shadow: 0 0 18px rgba(239, 68, 68, 0.35); }
+
+.empty-state { display: grid; place-items: center; gap: 6px; text-align: center; padding: 48px 20px; color: var(--muted); }
+.empty-icon {
+  width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 6px;
+  background: linear-gradient(135deg, var(--glow-1), var(--glow-2)); border: 1px solid var(--border);
+}
+.empty-icon svg { width: 22px; height: 22px; color: var(--brand); }
+.empty-title { color: var(--text); font-weight: 600; font-family: var(--font-display); }
+.empty-text { font-size: 14px; max-width: 360px; }
+
+kbd {
+  font-family: var(--font-mono); font-size: 11px; padding: 2px 6px; border-radius: 6px;
+  border: 1px solid var(--border); color: var(--muted); background: var(--panel);
+}
+.search-btn { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.search-btn svg { width: 15px; height: 15px; }
+
+.palette-wrap {
+  position: fixed; inset: 0; z-index: 300; display: flex; justify-content: center; align-items: flex-start;
+  padding-top: 14vh; background: rgba(0, 0, 0, 0.5);
+}
+.palette { width: min(560px, 92vw); overflow: hidden; padding: 0; background: var(--bg); }
+.palette-input { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.palette-input input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font: inherit; font-size: 16px; }
+.palette-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; cursor: pointer; }
+.palette-item svg { width: 17px; height: 17px; color: var(--muted); }
+.palette-item.active { background: linear-gradient(90deg, var(--glow-1), var(--glow-2)); box-shadow: inset 3px 0 0 var(--brand); }

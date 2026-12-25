@@ -1,9 +1,7 @@
 import "@fontsource-variable/inter";
-import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/sora";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/jetbrains-mono";
-import "@fontsource-variable/space-grotesk";
 import { StrictMode, useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AnimatePresence, MotionConfig } from "framer-motion";
@@ -24,6 +22,7 @@ import ResponseCenter from "./pages/ResponseCenter.jsx";
 import AIAnalyst from "./pages/AIAnalyst.jsx";
 import Evaluation from "./pages/Evaluation.jsx";
 import Admins from "./pages/Admins.jsx";
+import NotFound from "./pages/NotFound.jsx";
 
 function Protected({ children }) {
   const { user } = useAuth();
@@ -51,8 +50,8 @@ function Root() {
           <Route path="/analyst" element={<AIAnalyst />} />
           <Route path="/evaluation" element={<Evaluation />} />
           <Route path="/admins" element={<Admins />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <AnimatePresence>{intro && <Intro onDone={finishIntro} />}</AnimatePresence>
     </>

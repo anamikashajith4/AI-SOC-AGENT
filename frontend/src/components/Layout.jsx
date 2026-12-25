@@ -1,20 +1,13 @@
 import { motion } from "framer-motion";
 import {
-  Activity,
-  LayoutDashboard,
-  LogOut,
-  Moon,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Sun,
-  Users,
+  Activity, LayoutDashboard, LogOut, Moon, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { API_BASE } from "../api.js";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useTheme } from "../theme/ThemeProvider.jsx";
+import CommandPalette from "./CommandPalette.jsx";
 import Logo from "./Logo.jsx";
 
 const LINKS = [
@@ -49,6 +42,18 @@ export default function Layout() {
   const { theme, toggle } = useTheme();
   const location = useLocation();
   const online = useBackendOnline();
+  const [palette, setPalette] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((p) => !p);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <div className="shell">
@@ -67,11 +72,8 @@ export default function Layout() {
               {({ isActive }) => (
                 <>
                   {isActive && (
-                    <motion.span
-                      layoutId="nav-pill"
-                      className="nav-pill"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    />
+                    <motion.span layoutId="nav-pill" className="nav-pill"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }} />
                   )}
                   <span className="nav-content">
                     <l.Icon aria-hidden="true" />
@@ -92,6 +94,10 @@ export default function Layout() {
           </span>
 
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <button className="btn search-btn" onClick={() => setPalette(true)} aria-label="Open search">
+              <Search aria-hidden="true" /> Search <kbd>Ctrl K</kbd>
+            </button>
+
             <button className="btn icon-btn" onClick={toggle}
                     aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
                     title={theme === "dark" ? "Light mode" : "Dark mode"}>
@@ -113,16 +119,14 @@ export default function Layout() {
         </header>
 
         <main className="content">
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <motion.div key={location.pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
             <Outlet />
           </motion.div>
         </main>
       </div>
+
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </div>
   );
 }

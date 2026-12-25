@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, getToken, WS_BASE } from "../api.js";
 import SeverityBadge from "../components/SeverityBadge.jsx";
+import EmptyState from "../components/EmptyState.jsx";
 
 const MAX_ROWS = 200;
 const FILTERS = ["all", "critical", "high", "medium", "low"];
@@ -135,7 +136,7 @@ export default function LiveAlerts() {
         )}
         {loaded && shown.length === 0 && (
           <div style={{ padding: 32, color: "var(--muted)" }}>
-            No alerts to show yet. New flagged events appear here as they are detected.
+            <EmptyState title="No alerts yet" text="New flagged events appear here as they are detected." />
           </div>
         )}
       </div>

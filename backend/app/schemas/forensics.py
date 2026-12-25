@@ -35,5 +35,6 @@ class ReportListOut(BaseModel):
     severity: str
     confidence: float
     summary: str
+    top_features: list
     writer: str
     created_at: datetime

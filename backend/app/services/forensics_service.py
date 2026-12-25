@@ -120,6 +120,7 @@ def list_reports(db: Session, limit: int = 50) -> list[dict]:
             "severity": r.severity,
             "confidence": r.confidence,
             "summary": r.summary,
+            "top_features": r.top_features,
             "writer": r.writer,
             "created_at": r.created_at,
         }
